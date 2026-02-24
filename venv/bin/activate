@@ -45,7 +45,7 @@ deactivate () {
 # unset irrelevant variables
 deactivate nondestructive
 
-VIRTUAL_ENV="/Users/ansoboleva/mixed/SIGIR/only_solvers/venv"
+VIRTUAL_ENV="/Users/ansoboleva/SIGIR-Permutations/venv"
 export VIRTUAL_ENV
 
 _OLD_VIRTUAL_PATH="$PATH"

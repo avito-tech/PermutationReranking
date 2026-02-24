@@ -1,4 +1,4 @@
-#!/Users/ansoboleva/mixed/SIGIR/only_solvers/venv/bin/python
+#!/Users/ansoboleva/SIGIR-Permutations/venv/bin/python
 # -*- coding: utf-8 -*-
 import re
 import sys
