@@ -4,7 +4,6 @@ from rank_optimizer.abstract_solver import Solver
 from rank_optimizer.lower_bound import LowerBound
 import pandas as pd
 import random
-import copy
 from rank_optimizer.solver_config import MutationSolverConfig
 
 class MutationSolver(Solver):
@@ -16,6 +15,9 @@ class MutationSolver(Solver):
     _data_size: int
     _fix_probability: float
     _n_mutations: int
+    _visibility_arr: list[float]
+    _weight_arr: list[float]
+    _columns_list: list[str]
 
     def __init__(
             self, initial_top: pd.DataFrame, config: MutationSolverConfig = MutationSolverConfig()
@@ -28,20 +30,23 @@ class MutationSolver(Solver):
         self._best_objective = None
         self._fix_probability = config.fix_probability
         self._n_mutations = config.n_mutations
+        self._visibility_arr = []
+        self._weight_arr = []
+        self._columns_list = []
         random.seed(config.random_seed)
 
     def _get_current_objective(self) -> float:
-        return sum(self._data[self._objective_column][i] * 0.97**i for i in range(self._top_size))
-    
+        col = self._data[self._objective_column]
+        return sum(col[i] * self._visibility_arr[i] for i in range(self._top_size))
+
     def _get_best_objective(self) -> float:
         return self._best_objective
-    
+
     def _get_metric(self, column: str, top: int | None = None) -> float:
         if top is None:
             top = self._top_size
-        return sum(
-            self._visibility_at_pos(i) * self._data[column][i]  for i in range(top)
-            ) / self._weight(top)
+        col = self._data[column]
+        return sum(self._visibility_arr[i] * col[i] for i in range(top)) / self._weight_arr[top - 1]
 
     def _set_idxs_for_mutations(self, top_range: list[int]) -> None:
         for lower_bound in self._lower_bounds:
@@ -69,8 +74,9 @@ class MutationSolver(Solver):
         ]
                             
     def _swap_mutation(self, idx: int) -> None:
-        for column in self._data:
-            self._data[column][idx], self._data[column][idx + 1] = self._data[column][idx + 1], self._data[column][idx]
+        for column in self._columns_list:
+            data_col = self._data[column]
+            data_col[idx], data_col[idx + 1] = data_col[idx + 1], data_col[idx]
         
         for i in [idx - 1, idx, idx + 1]:
             for lower_bound in self._lower_bounds:
@@ -86,9 +92,11 @@ class MutationSolver(Solver):
         self._set_idxs_for_mutations(range_for_mutations)
 
     def _fix_small_top_mutation(self, fix_lower_bound: LowerBound) -> None:
+        col = self._data[fix_lower_bound.column]
+        # One sort: indices ordered by value ascending (i-th element is at sorted_idxs[i])
+        sorted_idxs = sorted(range(fix_lower_bound.top), key=lambda i: col[i])
         for i in range(fix_lower_bound.top):
-            sorted_lb_column = sorted(self._data[fix_lower_bound.column])
-            max_elem_idx = self._data[fix_lower_bound.column].index(sorted_lb_column[i])
+            max_elem_idx = sorted_idxs[i]
             if max_elem_idx != i:
                 for j in range(max_elem_idx - 1, i - 1, -1):
                     self._swap_mutation(j)
@@ -129,13 +137,23 @@ class MutationSolver(Solver):
             else:
                 self._data[lb.column] = list(self._initial_top[lb.column].astype(float).fillna(0))
         self._data_size = len(self._initial_top)
+        # Precompute visibility and weight so _get_metric works before _prepare_for_mutations (e.g. in _violated_column)
+        v = self._visibility
+        self._visibility_arr = [v ** i for i in range(self._top_size)]
+        self._weight_arr = []
+        s = 0.0
+        for i in range(self._top_size):
+            s += self._visibility_arr[i]
+            self._weight_arr.append(s)
+        self._columns_list = list(self._data.keys())
 
     def _prepare_for_mutations(self) -> None:
+        # _visibility_arr, _weight_arr, _columns_list already set in _fill_data()
         for lb in self._lower_bounds:
             self._idxs_for_lb_mutations[lb] = {}
         self._set_idxs_for_mutations(range(self._top_size - 1))
         self._best_objective = self._get_current_objective()
-        self._data_best_permutation = copy.deepcopy(self._data)
+        self._data_best_permutation = {k: list(v) for k, v in self._data.items()}
 
     def _do_mutations(self, fix_probability: float, n_mutations: int) -> None:
         for _ in range(n_mutations):
@@ -147,7 +165,7 @@ class MutationSolver(Solver):
                 return
             if self._get_current_objective() > self._best_objective and self._is_no_violations():
                 self._best_objective = self._get_current_objective()
-                self._data_best_permutation = copy.deepcopy(self._data)
+                self._data_best_permutation = {k: list(v) for k, v in self._data.items()}
 
     def _get_resulting_top(self) -> pd.DataFrame:
         resulting_order = self._data_best_permutation['pos']
