@@ -4,7 +4,7 @@ from dataclasses import dataclass
 class BaseSolverConfig:
     """Base configuration shared by all solvers"""
     visibility: float = 0.97
-    epsilon: float = 1e-6
+    epsilon: float = 1e-06
 
 
 @dataclass
