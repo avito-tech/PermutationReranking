@@ -1,4 +1,4 @@
-from .mutation_solver import MutationSolver
-from .solver_config import BaseSolverConfig, MutationSolverConfig
+from .perm_r_solver import PermRSolver
+from .solver_config import BaseSolverConfig, PermRSolverConfig
 
-__all__ = ['MutationSolver', 'BaseSolverConfig', 'MutationSolverConfig']
+__all__ = ['PermRSolver', 'BaseSolverConfig', 'PermRSolverConfig']
