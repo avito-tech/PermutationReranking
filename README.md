@@ -1,6 +1,6 @@
 # SIGIR Permutations — Rank Optimization
 
-Code and experiments for rank optimization via permutations: maximize a weighted objective (e.g. revenue) over rankings while satisfying lower-bound constraints on other metrics. Supports multiple solvers: **ILP** (HiGHS, MOSEK), **PermR** (mutation-based heuristic), and **GA** (genetic algorithm with pymoo).
+Code and experiments for rank optimization via permutations: maximize a weighted objective (e.g. revenue) over rankings while satisfying lower-bound constraints on other metrics. Supports multiple solvers: **ILP** (HiGHS, MOSEK), **PermR** (swap-based heuristic), and **GA** (genetic algorithm with pymoo).
 
 ## Project structure
 
@@ -9,13 +9,13 @@ Code and experiments for rank optimization via permutations: maximize a weighted
 │   └── example.csv          # Input: per-query metrics (f0–f6) as list columns
 ├── rank_optimizer/          # Core solver library
 │   ├── abstract_solver.py   # Base Solver, lower bounds, visibility weighting
-│   ├── mutation_solver.py  # PermR (MutationSolver)
-│   ├── solver_config.py    # BaseSolverConfig, MutationSolverConfig
+│   ├── perm_r_solver.py    # PermR (PermRSolver)
+│   ├── solver_config.py    # BaseSolverConfig, PermRSolverConfig
 │   └── lower_bound.py      # LowerBound dataclass
 ├── run_HiGHS.ipynb         # Run ILP with HiGHS (SciPy)
 ├── run_MOSEK.ipynb         # Run ILP with MOSEK (requires license)
 ├── run_GA.ipynb            # Run genetic algorithm (pymoo)
-├── run_PermR.ipynb         # Run PermR (mutations) — iterations / time variants
+├── run_PermR.ipynb         # Run PermR — iterations / time variants
 ├── analysis.ipynb          # Aggregate results, tables, plots
 ├── results/
 │   ├── GA/                 # GA results (time_0.01.csv … time_1.0.csv)
@@ -61,7 +61,7 @@ Code and experiments for rank optimization via permutations: maximize a weighted
 - **HiGHS (ILP):** Open `run_HiGHS.ipynb`, set `MAX_TIME`, run all. Output: `results/ILPs/HiGHS.csv`.
 - **MOSEK (ILP):** Open `run_MOSEK.ipynb`, ensure MOSEK license is set, set thread count `NUM_THREADS` and time limit `MAX_TIME`, run. Output: `results/ILPs/MOSEK/threads_*.csv`.
 - **GA:** Open `run_GA.ipynb`, set `MAX_TIME` (seconds per query), `POP_SIZE`, `N_JOBS`, run. Output: `results/GA/time_<MAX_TIME>.csv`.
-- **PermR:** Open `run_PermR.ipynb` (or the mutations notebook), set number of iterations or mutations `NUM_ITERATIONS`, run. Output: `results/PermR/iterations_*.csv` (and/or mutations files).
+- **PermR:** Open `run_PermR.ipynb`, set `NUM_ITERATIONS`, run. Output: `results/PermR/iterations_*.csv`.
 
 Results CSVs contain columns such as `prod_f0`, `prod_norm_f0`, solver-specific columns (e.g. `GA_0.5_f0`, `GA_0.5_norm_f0`, `GA_0.5_time`, or `PermR_750_f0`, `PermR_750_time`), and metric columns (e.g. `PermR_750_f1`, …).
 
@@ -76,7 +76,7 @@ Results CSVs contain columns such as `prod_f0`, `prod_norm_f0`, solver-specific 
 | **HiGHS**| `run_HiGHS.ipynb` | MILP via cvxpy + SciPy (HiGHS); no license. |
 | **MOSEK**| `run_MOSEK.ipynb` | MILP via cvxpy + MOSEK; multi-thread, time limit; needs license. |
 | **GA**   | `run_GA.ipynb`    | Genetic algorithm (pymoo): permutation sampling, order crossover, inversion mutation; time-limited per query. |
-| **PermR**| `run_PermR.ipynb` | Mutation-based heuristic (`rank_optimizer.MutationSolver`): swap mutations, constraint repair; configurable iterations/mutations. |
+| **PermR**| `run_PermR.ipynb` | Swap-based heuristic (`rank_optimizer.PermRSolver`): adjacent swaps, constraint repair; configurable iterations. |
 
 ## License
 
